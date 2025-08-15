@@ -1,0 +1,117 @@
+services:
+  upf:
+    container_name: upf
+    image: "upf:${OPEN5GS_VERSION}"
+    build:
+      context: ../../images/upf
+      args:
+        - OPEN5GS_VERSION=${OPEN5GS_VERSION}
+        - UBUNTU_VERSION=${UBUNTU_VERSION}
+    command: "-c /etc/open5gs/custom/upf.yaml"
+    networks:
+      open5gs:
+        aliases:
+          - upf.open5gs.org
+    volumes:
+      - ../../logs:/var/log/open5gs
+    configs:
+      - source: upf_config
+        target: /etc/open5gs/custom/upf.yaml
+    privileged: true
+    cap_add:
+      - NET_ADMIN
+    ports:
+      - "2152:2152/udp"   # GTP-U
+      - "8805:8805/udp"   # PFCP
+
+  gnb:
+    container_name: gnb
+    image: "ghcr.io/borjis131/gnb:v3.2.7"
+    command: "-c /UERANSIM/config/gnb.yaml"
+    networks:
+      open5gs:
+        aliases:
+          - gnb.ueransim.org
+    configs:
+      - source: gnb_config
+        target: /UERANSIM/config/gnb.yaml
+    ports:
+      - "38412:38412/sctp"   # NGAP
+      - "2152:2152/udp"      # GTP-U
+
+  ue1:
+    container_name: ue1
+    image: "ghcr.io/borjis131/ue:v3.2.7"
+    command: "-c /UERANSIM/config/ue.yaml"
+    networks:
+      open5gs:
+        aliases:
+          - ue1.ueransim.org
+    configs:
+      - source: ue1_config
+        target: /UERANSIM/config/ue.yaml
+    privileged: true
+    cap_add:
+      - NET_ADMIN
+    depends_on:
+      - gnb
+
+  ue2:
+    container_name: ue2
+    image: "ghcr.io/borjis131/ue:v3.2.7"
+    command: "-c /UERANSIM/config/ue.yaml"
+    networks:
+      open5gs:
+        aliases:
+          - ue2.ueransim.org
+    configs:
+      - source: ue2_config
+        target: /UERANSIM/config/ue.yaml
+    privileged: true
+    cap_add:
+      - NET_ADMIN
+    depends_on:
+      - gnb
+
+  ue3:
+    container_name: ue3
+    image: "ghcr.io/borjis131/ue:v3.2.7"
+    command: "-c /UERANSIM/config/ue.yaml"
+    networks:
+      open5gs:
+        aliases:
+          - ue3.ueransim.org
+    configs:
+      - source: ue3_config
+        target: /UERANSIM/config/ue.yaml
+    privileged: true
+    cap_add:
+      - NET_ADMIN
+    depends_on:
+      - gnb
+
+networks:
+  open5gs:
+    name: open5gs
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.name: br-ogs
+    ipam:
+      config:
+        - subnet: 10.33.33.0/24
+
+volumes:
+  prometheus_data:
+    name: open5gs_prometheus_data
+
+configs:
+  upf_config:
+    file: ../../configs/upf.yaml
+  gnb_config:
+    file: ../../configs/gnb.yaml
+  ue1_config:
+    file: ../../configs/ue1.yaml
+  ue2_config:
+    file: ../../configs/ue2.yaml
+  ue3_config:
+    file: ../../configs/ue3.yaml

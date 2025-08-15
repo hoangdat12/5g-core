@@ -1,0 +1,27 @@
+logger:
+  file:
+    path: /var/log/open5gs/upf.log
+
+global:
+
+upf:
+  pfcp:
+    server:
+      - address: 172.31.42.233 # ✅ IP thật của host đang chạy UPF
+  gtpu:
+    server:
+      - address: 172.31.42.233 # ✅ Phải khớp để GTP-U hoạt động chính xác
+  metrics:
+    server:
+      - address: 0.0.0.0
+        port: 9090
+  session:
+    - subnet: 10.45.0.0/16
+      gateway: 10.45.0.1
+
+smf:
+  pfcp:
+    client:
+      - address: 172.31.38.255 # ✅ IP thật của máy chạy SMF
+
+node_id: 172.31.42.233 # ✅ Cực kỳ quan trọng để PFCP nhận diện đúng
